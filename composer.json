@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "abdul-iqbal/laravel-service-desk-api",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Client-safe service desk workflow API showcase",
+    "keywords": ["laravel", "service-desk", "tickets", "api"],
     "license": "MIT",
     "require": {
         "php": "^8.3",
