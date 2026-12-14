@@ -1,14 +1,18 @@
 # Laravel Service Desk API
 
-A client-safe Laravel 13 API showcase for managing support tickets. It demonstrates resource-oriented API design, request validation, Eloquent models, migrations, filtering, pagination, and clear status/priority rules.
+A client-safe Laravel 13 service-desk API demonstrating versioned routing, API-key authentication, controlled serialization, filtering, and explicit ticket lifecycle transitions.
+
+**Status:** runnable engineering sample using synthetic support data.
 
 ## What it demonstrates
 
 - Laravel 13 / PHP 8.3 application structure
-- Ticket REST endpoints with validated create and update operations
+- Versioned ticket endpoints with Form Requests and API Resources
+- API-key authentication and request throttling
 - Eloquent persistence and a database migration
-- Status filtering and pagination
-- Predictable HTTP status codes and JSON responses
+- Status/priority filtering and pagination
+- Controlled `open → in_progress → resolved` transitions with conflict responses
+- Feature tests and CI formatting checks
 
 ## Quick start
 
@@ -21,8 +25,15 @@ php artisan migrate
 php artisan serve
 ```
 
-Use `POST /api/tickets` to create a ticket and `GET /api/tickets?status=open` to list open tickets.
+Send the configured `PORTFOLIO_API_KEY` as `X-API-Key`. Use `POST /api/v1/tickets` to create a ticket, `GET /api/v1/tickets?status=open&priority=high` to filter work, and `POST /api/v1/tickets/{ticket}/transition` to perform a permitted lifecycle transition.
+
+## Verification
+
+```bash
+composer test
+vendor/bin/pint --test
+```
 
 ## Scope note
 
-This repository is an original, client-safe technical sample. It contains no client source code, credentials, or proprietary architecture.
+This repository is an original, client-safe technical sample. It contains no client source code, credentials, or proprietary architecture. A production service desk would normally use scoped identity tokens, per-tenant authorization policies, immutable audit events, assignment/escalation rules, and notification delivery.
