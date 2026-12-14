@@ -1,0 +1,176 @@
+openapi: 3.1.0
+info:
+  title: Laravel Service Desk API
+  version: 1.0.0
+  description: Ticket API with explicit open to in-progress to resolved lifecycle controls.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://127.0.0.1:8000
+security:
+  - ApiKey: []
+paths:
+  /api/v1/tickets:
+    get:
+      operationId: listTickets
+      summary: List tickets
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, in_progress, resolved] }
+        - name: priority
+          in: query
+          schema: { type: string, enum: [low, normal, high, urgent] }
+      responses:
+        '200':
+          description: Paginated ticket collection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Ticket' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      operationId: createTicket
+      summary: Create a ticket in the open state
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TicketInput' }
+      responses:
+        '201':
+          description: Ticket created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketEnvelope' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/tickets/{ticket}:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    get:
+      operationId: getTicket
+      summary: Retrieve a ticket
+      responses:
+        '200':
+          description: Ticket resource
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateTicket
+      summary: Update ticket details
+      description: Status changes must use the transition endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TicketUpdate' }
+      responses:
+        '200':
+          description: Ticket updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketEnvelope' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/tickets/{ticket}/transition:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    post:
+      operationId: transitionTicket
+      summary: Perform an allowed lifecycle transition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: { type: string, enum: [in_progress, resolved] }
+      responses:
+        '200':
+          description: Transition completed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketEnvelope' }
+        '409':
+          description: Transition is not allowed from the current state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  parameters:
+    TicketId:
+      name: ticket
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+  schemas:
+    TicketInput:
+      type: object
+      additionalProperties: false
+      required: [subject, description, requester_email, priority]
+      properties:
+        subject: { type: string, maxLength: 160 }
+        description: { type: string, maxLength: 5000 }
+        requester_email: { type: string, format: email, maxLength: 255 }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+    TicketUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        subject: { type: string, maxLength: 160 }
+        description: { type: string, maxLength: 5000 }
+        requester_email: { type: string, format: email, maxLength: 255 }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+    Ticket:
+      allOf:
+        - $ref: '#/components/schemas/TicketInput'
+        - type: object
+          required: [id, status, created_at, updated_at]
+          properties:
+            id: { type: integer }
+            status: { type: string, enum: [open, in_progress, resolved] }
+            created_at: { type: string, format: date-time }
+            updated_at: { type: string, format: date-time }
+    TicketEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Ticket' }
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+  responses:
+    Unauthenticated:
+      description: Missing or invalid API key
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
